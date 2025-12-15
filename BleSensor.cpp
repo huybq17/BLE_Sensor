@@ -6,6 +6,8 @@
 #include <regex>
 #include <cmath>
 
+#define TIMEOUT 60U
+
 BleSensor::BleSensor(const std::string &sensor_name)
     : deviceProxy{nullptr}, deviceName{sensor_name},
       cv{}, mtx{}, connected{false}, tempAttrProxy{nullptr}
@@ -25,12 +27,18 @@ BleSensor::BleSensor(const std::string &sensor_name)
     );
 }
 
-BleSensor::~BleSensor()
-{
-    if (conn) {
-        try {conn->leaveEventLoop(); } catch(...) {}
+BleSensor::~BleSensor() {
+    try {
+        if (conn) {
+            conn->leaveEventLoop();
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Error leaving event loop: " << e.what() << std::endl;
     }
-    if (eventLoopThread.joinable()) eventLoopThread.join();
+    
+    if (eventLoopThread.joinable()) {
+        eventLoopThread.join();
+    }
 }
 
 bool BleSensor::getBluetoothStatus()
@@ -91,14 +99,16 @@ void BleSensor::subscribeToInterfacesAdded()
                     std::cout << name << " @ " << path << std::endl;
 
                     if (name == deviceName) {
+                        // TEST
+                        // enableScanning(false);
                         std::cout << "Connecting to " << name << std::endl;
                         connectToDevice(path);
                     }
                 } else {
                     std::cout << "<NAMELESS> @ " << path << std::endl;
+                    // TEST
                     // std::cout << match[1] << std::endl;
                     
-                    // TEST
                     // if (match[1] == "00_70_07_E6_FF_F2") { //00:70:07:e6:ff:f2
                         // std::cout << "Connecting to " << path << std::endl;
                         // connectToDevice(path);
@@ -139,7 +149,6 @@ void BleSensor::subscribeToInterfacesAdded()
 
     if (!eventLoopThread.joinable())
     {
-        // Khởi chạy event loop của connection trên nền để nhận signal
         eventLoopThread = std::thread([this]{
             if (conn) conn->enterEventLoop();
         });
@@ -266,9 +275,19 @@ void BleSensor::scanAndConnect()
         std::unique_lock<std::mutex> lock(mtx);
         subscribeToInterfacesAdded();
         enableScanning(true);
+        
+        // TEST
         // Wait to be connected to the sensor
-        cv.wait(lock, [this]()
-                { return connected; });
+        // cv.wait(lock, [this]()
+        //         { return connected; });
+        if (!cv.wait_for(lock, std::chrono::seconds(TIMEOUT), [this]() { 
+            return connected; 
+        })) {
+            std::cerr << "Connection timeout" << std::endl;
+            enableScanning(false);
+            throw std::runtime_error("Failed to connect to device within timeout");
+        }
+
         enableScanning(false);
 
     }

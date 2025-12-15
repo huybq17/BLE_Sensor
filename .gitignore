@@ -1,7 +1,6 @@
-### AL ###
-#Template for AL projects for Dynamics 365 Business Central
+*~
 #launch.json folder
-.vscode/
+/.vscode
 #Cache folder
 .alcache/
 #Symbols folder
@@ -20,5 +19,7 @@ rad.json
 *.flf
 #Test results file
 TestResults.xml
-#Buid folder
-.build/
+#Build folder
+/build
+CMakeCache.txt
+CMakeFiles/

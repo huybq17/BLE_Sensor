@@ -50,4 +50,4 @@ public:
     void disconnect();
 };
 
-#endif //  BLE_SENSOR_H
+#endif // BLE_SENSOR_H
